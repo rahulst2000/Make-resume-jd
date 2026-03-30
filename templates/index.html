@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Resume Ranker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <section class="hero-card">
+      <div class="hero-copy">
+        <p class="eyebrow">AI-powered screening</p>
+        <h1>Rank resumes against a job description in seconds.</h1>
+        <p class="hero-text">
+          Upload up to 20 PDF or DOCX resumes, compare them with TF-IDF similarity, and review matched versus missing skills in one view.
+        </p>
+      </div>
+      <div class="hero-metrics">
+        <article>
+          <span>Formats</span>
+          <strong>PDF, DOCX</strong>
+        </article>
+        <article>
+          <span>Limit</span>
+          <strong>5 MB each</strong>
+        </article>
+        <article>
+          <span>Output</span>
+          <strong>Ranked CSV</strong>
+        </article>
+      </div>
+    </section>
+
+    <section class="form-card">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="alerts">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form action="{{ url_for('rank') }}" method="POST" enctype="multipart/form-data" class="rank-form">
+        <label for="job_description">Job Description</label>
+        <textarea
+          id="job_description"
+          name="job_description"
+          rows="10"
+          required
+          placeholder="Paste the complete job description, responsibilities, and required skills here."
+        ></textarea>
+
+        <div class="field-row">
+          <div>
+            <label for="resumes">Upload Resumes</label>
+            <input id="resumes" type="file" name="resumes" accept=".pdf,.docx" multiple required>
+            <p class="field-hint">Select up to 20 resume files in PDF or DOCX format.</p>
+          </div>
+          <div class="tips-card">
+            <h2>What this scores well</h2>
+            <ul>
+              <li>Clear skill sections and role-specific keywords</li>
+              <li>Plain-text PDFs and structured DOCX resumes</li>
+              <li>Job descriptions with responsibilities and requirements</li>
+            </ul>
+          </div>
+        </div>
+
+        <button type="submit" class="primary-button">Rank Resumes</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

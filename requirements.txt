@@ -1,0 +1,8 @@
+flask
+gunicorn
+pandas
+pdfplumber
+python-docx
+scikit-learn
+spacy
+pytest

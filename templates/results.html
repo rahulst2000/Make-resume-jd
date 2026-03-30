@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ranking Results</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <section class="hero-card results-hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Ranking complete</p>
+        <h1>{{ uploaded_count }} resume{{ '' if uploaded_count == 1 else 's' }} scored against your role.</h1>
+        <p class="hero-text">Use the table below to compare ranking, fit score, matched skills, and the highest-priority gaps.</p>
+      </div>
+      <div class="action-row">
+        <a class="primary-button" href="{{ url_for('download') }}">Download CSV</a>
+        <a class="secondary-button" href="{{ url_for('index') }}">Run Another Search</a>
+      </div>
+    </section>
+
+    <section class="results-card">
+      <div class="results-header">
+        <h2>Ranked Results</h2>
+        <p>Scores are based on preprocessed TF-IDF cosine similarity against the submitted job description.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Resume</th>
+              <th>Score</th>
+              <th>Matched Skills</th>
+              <th>Missing Skills</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for result in results %}
+              <tr>
+                <td>{{ result.rank }}</td>
+                <td>{{ result.name }}</td>
+                <td><span class="score-pill">{{ result.score }}%</span></td>
+                <td class="matched">{{ result.matched or 'No direct overlap detected' }}</td>
+                <td class="missing">{{ result.missing or 'No major gaps detected' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="job-description-card">
+      <h2>Submitted Job Description</h2>
+      <p>{{ job_description }}</p>
+    </section>
+  </main>
+</body>
+</html>
