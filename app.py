@@ -11,6 +11,7 @@ from modules.extractor import extract_text
 from modules.preprocessor import preprocess
 from modules.ranker import build_ranked_results
 from modules.scorer import score_resumes
+from modules.tailor import tailor_resume
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -94,6 +95,23 @@ def process_uploaded_resumes(job_description: str, files: list) -> tuple[list[di
     return results, uploaded_count, None
 
 
+def generate_tailored_resume(job_description: str, raw_resume: str, mode: str) -> tuple[dict | None, str | None]:
+    selected_mode = mode if mode in {"ai", "manual"} else "ai"
+
+    if not job_description.strip():
+        return None, "Please provide a job description for tailoring."
+
+    if not raw_resume.strip():
+        return None, "Please paste resume text before generating an edited version."
+
+    clean_jd = preprocess(job_description)
+    clean_resume = preprocess(raw_resume)
+    if not clean_resume:
+        return None, "The resume text could not be processed. Please paste a clearer text version."
+
+    return tailor_resume(job_description, raw_resume, clean_jd, clean_resume, selected_mode), None
+
+
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -135,6 +153,19 @@ def api_rank():
             "results": results,
         }
     )
+
+
+@app.route("/api/tailor", methods=["POST"])
+def api_tailor():
+    job_description = (request.form.get("job_description") or "").strip()
+    resume_text = (request.form.get("resume_text") or "").strip()
+    mode = (request.form.get("mode") or "ai").strip().lower()
+
+    tailored_payload, error_message = generate_tailored_resume(job_description, resume_text, mode)
+    if error_message:
+        return jsonify({"ok": False, "error": error_message}), 400
+
+    return jsonify({"ok": True, "result": tailored_payload})
 
 
 @app.route("/download", methods=["GET"])

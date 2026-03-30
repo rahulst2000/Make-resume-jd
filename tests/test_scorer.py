@@ -1,5 +1,6 @@
 from modules.ranker import build_ranked_results
 from modules.scorer import get_keywords, score_resumes
+from modules.tailor import tailor_resume
 
 
 def test_score_resumes_returns_higher_score_for_closer_match():
@@ -46,3 +47,34 @@ def test_api_rank_returns_validation_error(client):
 
     assert response.status_code == 400
     assert response.get_json()["ok"] is False
+
+
+def test_tailor_resume_ai_mode_returns_keywords_and_draft():
+    result = tailor_resume(
+        "Python Flask SQL machine learning communication leadership",
+        "Built Flask APIs for analytics and improved SQL reporting for stakeholders.",
+        "python flask sql machine learning communication leadership",
+        "built flask apis analytics improved sql reporting stakeholders",
+        "ai",
+    )
+
+    assert result["mode"] == "ai"
+    assert "python" in result["priority_keywords"]
+    assert result["tailored_resume"]
+
+
+def test_api_tailor_returns_manual_mode_payload(client):
+    response = client.post(
+        "/api/tailor",
+        data={
+            "job_description": "Python Flask SQL machine learning communication leadership",
+            "resume_text": "Built Flask APIs and SQL dashboards for cross-functional teams.",
+            "mode": "manual",
+        },
+    )
+
+    payload = response.get_json()
+
+    assert response.status_code == 200
+    assert payload["ok"] is True
+    assert payload["result"]["mode"] == "manual"

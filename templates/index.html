@@ -105,6 +105,77 @@
         </div>
       </section>
     </section>
+
+    <section class="form-card tailor-card">
+      <div class="results-header">
+        <h2>Resume Editor</h2>
+        <p>Paste a resume and the JD to generate an edited version. Use AI mode for an instant rewrite draft or manual mode for a guided editing template.</p>
+      </div>
+
+      <form class="tailor-form" data-api-url="{{ url_for('api_tailor') }}">
+        <label for="tailor_job_description">Job Description for Editing</label>
+        <textarea
+          id="tailor_job_description"
+          name="job_description"
+          rows="8"
+          required
+          placeholder="Paste the target job description here."
+        ></textarea>
+
+        <label for="resume_text">Resume Text</label>
+        <textarea
+          id="resume_text"
+          name="resume_text"
+          rows="12"
+          required
+          placeholder="Paste your current resume text here so the app can reorder skills, highlight stronger bullets, and generate an edited draft."
+        ></textarea>
+
+        <div class="mode-switches">
+          <button type="submit" class="primary-button" name="mode" value="ai">Generate AI Mode</button>
+          <button type="submit" class="secondary-button mode-button" name="mode" value="manual">Generate Manual Mode</button>
+        </div>
+      </form>
+
+      <section id="tailor-results" class="tailor-results" hidden>
+        <div class="tailor-header">
+          <div>
+            <p class="eyebrow">Edited output</p>
+            <h3 id="tailor-mode-label">AI mode</h3>
+          </div>
+          <div class="mode-badge" id="tailor-mode-badge">AI</div>
+        </div>
+
+        <div class="insight-grid">
+          <article class="insight-card">
+            <h4>Priority JD Keywords</h4>
+            <p id="priority-keywords"></p>
+          </article>
+          <article class="insight-card">
+            <h4>Matched Keywords</h4>
+            <p id="matched-keywords"></p>
+          </article>
+          <article class="insight-card">
+            <h4>Missing Keywords</h4>
+            <p id="missing-keywords"></p>
+          </article>
+        </div>
+
+        <div class="tailor-layout">
+          <article class="tips-card">
+            <h2>Shuffling Plan</h2>
+            <ol id="highlight-list" class="highlight-list"></ol>
+          </article>
+          <article class="tips-card">
+            <h2>Editing Notes</h2>
+            <ul id="editing-notes" class="notes-list"></ul>
+          </article>
+        </div>
+
+        <label for="tailored_resume_output">Edited Resume Draft</label>
+        <textarea id="tailored_resume_output" class="tailored-output" rows="18"></textarea>
+      </section>
+    </section>
   </main>
 
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
