@@ -1,5 +1,8 @@
 from collections import Counter
+import json
+import os
 import re
+from urllib import error, request
 
 
 SECTION_HEADERS = (
@@ -115,6 +118,81 @@ def _ai_draft(keywords: list[str], prioritized_chunks: list[str], missing_keywor
     )
 
 
+def _build_api_url() -> str:
+    explicit_url = os.getenv("AI_API_URL", "").strip()
+    if explicit_url:
+        return explicit_url
+
+    host = os.getenv("AI_API_HOST", "").strip().rstrip("/")
+    if not host:
+        return ""
+
+    if host.endswith("/v1"):
+        return f"{host}/chat/completions"
+
+    return f"{host}/v1/chat/completions"
+
+
+def _generate_api_draft(job_description: str, raw_resume: str, keywords: list[str], missing_keywords: list[str]) -> tuple[str | None, str | None]:
+    api_url = _build_api_url()
+    api_key = os.getenv("AI_API_KEY", "").strip()
+    model = os.getenv("AI_MODEL", "").strip()
+
+    if not api_url or not api_key or not model:
+        return None, "AI API host, key, or model is not configured."
+
+    prompt = (
+        "Rewrite the resume so it better aligns with the job description while staying fully truthful. "
+        "Keep the strongest evidence first, mirror the job language naturally, and do not invent experience. "
+        "Return plain text only.\n\n"
+        f"Priority keywords: {', '.join(keywords[:10]) or 'None'}\n"
+        f"Potential gaps: {', '.join(missing_keywords[:8]) or 'None'}\n\n"
+        f"Job description:\n{job_description.strip()}\n\n"
+        f"Original resume:\n{raw_resume.strip()}"
+    )
+    payload = {
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are an expert resume editor. Produce concise, professional, ATS-friendly resume text "
+                    "that remains faithful to the candidate's original experience."
+                ),
+            },
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0.3,
+    }
+    body = json.dumps(payload).encode("utf-8")
+    req = request.Request(
+        api_url,
+        data=body,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+
+    try:
+        with request.urlopen(req, timeout=45) as response:
+            raw_payload = response.read().decode("utf-8")
+    except error.HTTPError as exc:
+        details = exc.read().decode("utf-8", errors="ignore").strip()
+        return None, f"AI API request failed with status {exc.code}. {details or 'No extra details returned.'}"
+    except error.URLError as exc:
+        return None, f"AI API host could not be reached: {exc.reason}"
+
+    try:
+        data = json.loads(raw_payload)
+        content = data["choices"][0]["message"]["content"].strip()
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError):
+        return None, "AI API returned an unexpected response format."
+
+    return content, None
+
+
 def tailor_resume(job_description: str, raw_resume: str, clean_jd: str, clean_resume: str, mode: str) -> dict:
     keywords = _top_keywords(clean_jd)
     prioritized_chunks = _prioritized_chunks(raw_resume, keywords)
@@ -124,9 +202,24 @@ def tailor_resume(job_description: str, raw_resume: str, clean_jd: str, clean_re
     if mode == "manual":
         draft = _manual_draft(raw_resume, keywords, prioritized_chunks, missing)
         mode_label = "Manual mode"
+        editing_notes = [
+            "Keep every claim truthful and supported by the original resume.",
+            "Move the most JD-relevant achievements higher in the document.",
+            "Mirror the JD terminology naturally in summary, skills, and top bullets.",
+        ]
     else:
-        draft = _ai_draft(keywords, prioritized_chunks, missing, raw_resume)
+        api_draft, api_error = _generate_api_draft(job_description, raw_resume, keywords, missing)
+        draft = api_draft or _ai_draft(keywords, prioritized_chunks, missing, raw_resume)
         mode_label = "AI mode"
+        editing_notes = [
+            "Keep every claim truthful and supported by the original resume.",
+            "Move the most JD-relevant achievements higher in the document.",
+            "Mirror the JD terminology naturally in summary, skills, and top bullets.",
+        ]
+        if api_error:
+            editing_notes.append(f"External AI host note: {api_error} Using the built-in local draft instead.")
+        else:
+            editing_notes.append("Draft generated through the configured external AI API host.")
 
     return {
         "mode": mode,
@@ -136,9 +229,5 @@ def tailor_resume(job_description: str, raw_resume: str, clean_jd: str, clean_re
         "missing_keywords": missing,
         "reordered_highlights": prioritized_chunks,
         "tailored_resume": draft,
-        "editing_notes": [
-            "Keep every claim truthful and supported by the original resume.",
-            "Move the most JD-relevant achievements higher in the document.",
-            "Mirror the JD terminology naturally in summary, skills, and top bullets.",
-        ],
+        "editing_notes": editing_notes,
     }

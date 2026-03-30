@@ -8,16 +8,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
+  <div class="bg-orb bg-orb-one"></div>
+  <div class="bg-orb bg-orb-two"></div>
   <main class="page-shell">
     <section class="hero-card">
       <div class="hero-copy">
         <p class="eyebrow">AI-powered screening</p>
-        <h1>Rank resumes against a job description in seconds.</h1>
+        <h1>Turn one job description into a sharper shortlist and a stronger resume.</h1>
         <p class="hero-text">
-          Upload up to 20 PDF or DOCX resumes, compare them with TF-IDF similarity, and review matched versus missing skills in one view.
+          Compare resumes, surface skill gaps, and rewrite resume content around the role you actually want, all from one focused workspace.
         </p>
+        <div class="hero-actions">
+          <a class="primary-button" href="#ranking-workspace">Start Ranking</a>
+          <a class="secondary-button" href="#editor-workspace">Open Resume Editor</a>
+        </div>
       </div>
       <div class="hero-metrics">
         <article>
@@ -32,8 +39,37 @@
           <span>Output</span>
           <strong>Ranked CSV</strong>
         </article>
+        <article>
+          <span>Editing</span>
+          <strong>AI + Manual</strong>
+        </article>
       </div>
     </section>
+
+    <section class="feature-strip">
+      <article class="feature-card">
+        <p class="eyebrow">Rank</p>
+        <h2>See top-fit resumes fast</h2>
+        <p>Score uploaded resumes against a JD and review matched versus missing keywords in a clean shortlist.</p>
+      </article>
+      <article class="feature-card">
+        <p class="eyebrow">Tailor</p>
+        <h2>Rewrite for the role</h2>
+        <p>Generate an AI draft or switch to a guided manual template that keeps the edit process transparent.</p>
+      </article>
+      <article class="feature-card">
+        <p class="eyebrow">Refocus</p>
+        <h2>Reorder the strongest evidence</h2>
+        <p>Promote bullets and skills that best align with the JD so the resume leads with relevant proof.</p>
+      </div>
+    </section>
+
+    <section class="workspace-shell" id="ranking-workspace">
+      <div class="section-intro">
+        <p class="eyebrow">Workspace One</p>
+        <h2>Resume Ranking Studio</h2>
+        <p>Upload a batch, compare fit scores, and keep the strongest candidates in view without leaving the page.</p>
+      </div>
 
     <section class="form-card">
       {% with messages = get_flashed_messages(with_categories=true) %}
@@ -63,10 +99,14 @@
         ></textarea>
 
         <div class="field-row">
-          <div>
+          <div class="form-subpanel">
             <label for="resumes">Upload Resumes</label>
             <input id="resumes" type="file" name="resumes" accept=".pdf,.docx" multiple required>
             <p class="field-hint">Select up to 20 resume files in PDF or DOCX format.</p>
+            <div class="mini-stats">
+              <span>Best with keyword-rich resumes</span>
+              <span>Good for quick screening rounds</span>
+            </div>
           </div>
           <div class="tips-card">
             <h2>What this scores well</h2>
@@ -86,6 +126,38 @@
           <h2>Live API Results</h2>
           <p>These results were returned from the free Flask API integration without reloading the page.</p>
         </div>
+        <section class="charts-grid" id="api-charts" hidden>
+          <article class="chart-card">
+            <div class="chart-copy">
+              <p class="eyebrow">Chart One</p>
+              <h3>Score Comparison</h3>
+              <p>Compare every uploaded resume side by side to spot the strongest shortlist candidates instantly.</p>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="api-score-chart"></canvas>
+            </div>
+          </article>
+          <article class="chart-card">
+            <div class="chart-copy">
+              <p class="eyebrow">Chart Two</p>
+              <h3>Top Resume Coverage</h3>
+              <p>See how the highest-ranked resume balances matched keywords against the main gaps.</p>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="api-coverage-chart"></canvas>
+            </div>
+          </article>
+          <article class="chart-card chart-card-wide">
+            <div class="chart-copy">
+              <p class="eyebrow">Chart Three</p>
+              <h3>Gap Pressure Across Resumes</h3>
+              <p>Track which resumes still have the highest missing-skill count before you move into editing.</p>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="api-gap-chart"></canvas>
+            </div>
+          </article>
+        </section>
         <div class="action-row api-actions">
           <a id="download-report-link" class="secondary-button" href="{{ url_for('download') }}">Download CSV</a>
         </div>
@@ -105,6 +177,14 @@
         </div>
       </section>
     </section>
+    </section>
+
+    <section class="workspace-shell" id="editor-workspace">
+      <div class="section-intro">
+        <p class="eyebrow">Workspace Two</p>
+        <h2>Resume Tailoring Lab</h2>
+        <p>Shift from screening to editing with two modes: fast AI drafting or guided manual refinement.</p>
+      </div>
 
     <section class="form-card tailor-card">
       <div class="results-header">
@@ -175,6 +255,7 @@
         <label for="tailored_resume_output">Edited Resume Draft</label>
         <textarea id="tailored_resume_output" class="tailored-output" rows="18"></textarea>
       </section>
+    </section>
     </section>
   </main>
 

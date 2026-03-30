@@ -1,3 +1,6 @@
+import sqlite3
+from pathlib import Path
+
 from modules.ranker import build_ranked_results
 from modules.scorer import get_keywords, score_resumes
 from modules.tailor import tailor_resume
@@ -61,6 +64,7 @@ def test_tailor_resume_ai_mode_returns_keywords_and_draft():
     assert result["mode"] == "ai"
     assert "python" in result["priority_keywords"]
     assert result["tailored_resume"]
+    assert any("Using the built-in local draft instead." in note for note in result["editing_notes"])
 
 
 def test_api_tailor_returns_manual_mode_payload(client):
@@ -78,3 +82,31 @@ def test_api_tailor_returns_manual_mode_payload(client):
     assert response.status_code == 200
     assert payload["ok"] is True
     assert payload["result"]["mode"] == "manual"
+
+
+def test_api_db_status_returns_counts(client):
+    response = client.get("/api/db-status")
+    payload = response.get_json()
+
+    assert response.status_code == 200
+    assert payload["ok"] is True
+    assert "counts" in payload
+
+
+def test_api_tailor_persists_session_in_database(client):
+    response = client.post(
+        "/api/tailor",
+        data={
+            "job_description": "Python Flask SQL machine learning communication leadership",
+            "resume_text": "Built Flask APIs and SQL dashboards for cross-functional teams.",
+            "mode": "manual",
+        },
+    )
+
+    assert response.status_code == 200
+
+    db_path = Path(client.application.root_path) / client.application.config["DATABASE_PATH"]
+    with sqlite3.connect(db_path) as connection:
+        saved_rows = connection.execute("SELECT COUNT(*) FROM tailor_sessions").fetchone()[0]
+
+    assert saved_rows == 1

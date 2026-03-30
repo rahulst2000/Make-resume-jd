@@ -4,9 +4,13 @@ from pathlib import Path
 
 import pandas as pd
 from flask import Flask, flash, jsonify, redirect, render_template, request, send_file, session, url_for
+from dotenv import load_dotenv
 from werkzeug.utils import secure_filename
 
+load_dotenv()
+
 from config import Config
+from modules.database import get_counts, init_db, save_ranking_session, save_tailor_session
 from modules.extractor import extract_text
 from modules.preprocessor import preprocess
 from modules.ranker import build_ranked_results
@@ -22,6 +26,14 @@ UPLOAD_DIR = BASE_DIR / app.config["UPLOAD_FOLDER"]
 REPORT_DIR = BASE_DIR / app.config["REPORT_FOLDER"]
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def get_database_path() -> Path:
+    configured_path = Path(app.config["DATABASE_PATH"])
+    return configured_path if configured_path.is_absolute() else BASE_DIR / configured_path
+
+
+init_db(get_database_path())
 
 
 def allowed_file(filename: str) -> bool:
@@ -92,6 +104,9 @@ def process_uploaded_resumes(job_description: str, files: list) -> tuple[list[di
     scores = score_resumes(clean_jd, resume_texts)
     results = build_ranked_results(clean_jd, resume_records, scores)
     save_report(results)
+    db_path = get_database_path()
+    init_db(db_path)
+    save_ranking_session(db_path, job_description, uploaded_count, results)
     return results, uploaded_count, None
 
 
@@ -109,7 +124,11 @@ def generate_tailored_resume(job_description: str, raw_resume: str, mode: str) -
     if not clean_resume:
         return None, "The resume text could not be processed. Please paste a clearer text version."
 
-    return tailor_resume(job_description, raw_resume, clean_jd, clean_resume, selected_mode), None
+    tailored = tailor_resume(job_description, raw_resume, clean_jd, clean_resume, selected_mode)
+    db_path = get_database_path()
+    init_db(db_path)
+    save_tailor_session(db_path, selected_mode, job_description, raw_resume, tailored)
+    return tailored, None
 
 
 @app.route("/")
@@ -166,6 +185,20 @@ def api_tailor():
         return jsonify({"ok": False, "error": error_message}), 400
 
     return jsonify({"ok": True, "result": tailored_payload})
+
+
+@app.route("/api/db-status", methods=["GET"])
+def api_db_status():
+    db_path = get_database_path()
+    init_db(db_path)
+    counts = get_counts(db_path)
+    return jsonify(
+        {
+            "ok": True,
+            "database_path": str(db_path),
+            "counts": counts,
+        }
+    )
 
 
 @app.route("/download", methods=["GET"])

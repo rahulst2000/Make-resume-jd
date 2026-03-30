@@ -3,6 +3,7 @@ gunicorn
 pandas
 pdfplumber
 python-docx
+python-dotenv
 scikit-learn
 spacy
 pytest

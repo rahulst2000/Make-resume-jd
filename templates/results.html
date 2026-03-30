@@ -8,8 +8,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
+  <div class="bg-orb bg-orb-one"></div>
+  <div class="bg-orb bg-orb-two"></div>
   <main class="page-shell">
     <section class="hero-card results-hero">
       <div class="hero-copy">
@@ -21,6 +24,63 @@
         <a class="primary-button" href="{{ url_for('download') }}">Download CSV</a>
         <a class="secondary-button" href="{{ url_for('index') }}">Run Another Search</a>
       </div>
+    </section>
+
+    <section class="feature-strip result-strip">
+      <article class="feature-card">
+        <p class="eyebrow">Score</p>
+        <h2>Shortlist by relevance</h2>
+        <p>Lead with resumes that already match the language and skill focus of the role.</p>
+      </article>
+      <article class="feature-card">
+        <p class="eyebrow">Gap View</p>
+        <h2>See missing signals</h2>
+        <p>Use missing keywords to understand what the resume is not emphasizing yet.</p>
+      </article>
+      <article class="feature-card">
+        <p class="eyebrow">Next Step</p>
+        <h2>Move into editing</h2>
+        <p>Return to the main workspace to tailor any selected resume against this same JD.</p>
+      </article>
+    </section>
+
+    <section class="results-card">
+      <div class="results-header">
+        <h2>Ranking Visualizations</h2>
+        <p>Use the charts below to compare fit scores, keyword coverage, and missing-skill pressure across the uploaded resumes.</p>
+      </div>
+      <section class="charts-grid">
+        <article class="chart-card">
+          <div class="chart-copy">
+            <p class="eyebrow">Chart One</p>
+            <h3>Score Comparison</h3>
+            <p>See the fit score spread across all resumes in a quick shortlist view.</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="results-score-chart"></canvas>
+          </div>
+        </article>
+        <article class="chart-card">
+          <div class="chart-copy">
+            <p class="eyebrow">Chart Two</p>
+            <h3>Top Resume Coverage</h3>
+            <p>Break down matched versus missing keyword signals for the highest-ranked resume.</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="results-coverage-chart"></canvas>
+          </div>
+        </article>
+        <article class="chart-card chart-card-wide">
+          <div class="chart-copy">
+            <p class="eyebrow">Chart Three</p>
+            <h3>Gap Pressure Across Resumes</h3>
+            <p>Compare the missing-keyword count by resume to see where editing effort is needed most.</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="results-gap-chart"></canvas>
+          </div>
+        </article>
+      </section>
     </section>
 
     <section class="results-card">
@@ -59,5 +119,7 @@
       <p>{{ job_description }}</p>
     </section>
   </main>
+  <script id="ranked-results-data" type="application/json">{{ results | tojson }}</script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

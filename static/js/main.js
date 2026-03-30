@@ -15,6 +15,166 @@ document.addEventListener("DOMContentLoaded", () => {
   const highlightList = document.getElementById("highlight-list");
   const editingNotes = document.getElementById("editing-notes");
   const tailoredResumeOutput = document.getElementById("tailored_resume_output");
+  const apiChartsSection = document.getElementById("api-charts");
+  const embeddedResults = document.getElementById("ranked-results-data");
+  const chartInstances = {};
+
+  function splitKeywords(value) {
+    return (value || "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+
+  function destroyChart(chartKey) {
+    if (chartInstances[chartKey]) {
+      chartInstances[chartKey].destroy();
+      delete chartInstances[chartKey];
+    }
+  }
+
+  function buildRankingCharts(results, canvasIds) {
+    if (!window.Chart || !Array.isArray(results) || !results.length) {
+      return;
+    }
+
+    const labels = results.map((result) => result.name);
+    const scores = results.map((result) => result.score);
+    const missingCounts = results.map((result) => splitKeywords(result.missing).length);
+    const topResult = results[0];
+    const topMatchedCount = splitKeywords(topResult.matched).length;
+    const topMissingCount = splitKeywords(topResult.missing).length;
+    const scorePalette = [
+      "rgba(219, 109, 47, 0.88)",
+      "rgba(26, 122, 103, 0.82)",
+      "rgba(240, 191, 98, 0.88)",
+      "rgba(18, 36, 34, 0.72)",
+      "rgba(159, 67, 21, 0.8)",
+    ];
+    const scoreColors = results.map((_, index) => scorePalette[index % scorePalette.length]);
+
+    destroyChart(canvasIds.score);
+    destroyChart(canvasIds.coverage);
+    destroyChart(canvasIds.gap);
+
+    const scoreCanvas = document.getElementById(canvasIds.score);
+    const coverageCanvas = document.getElementById(canvasIds.coverage);
+    const gapCanvas = document.getElementById(canvasIds.gap);
+
+    if (scoreCanvas) {
+      chartInstances[canvasIds.score] = new window.Chart(scoreCanvas, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Match Score",
+              data: scores,
+              borderRadius: 14,
+              backgroundColor: scoreColors,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false,
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback(value) {
+                  return `${value}%`;
+                },
+              },
+            },
+          },
+        },
+      });
+    }
+
+    if (coverageCanvas) {
+      chartInstances[canvasIds.coverage] = new window.Chart(coverageCanvas, {
+        type: "doughnut",
+        data: {
+          labels: ["Matched Keywords", "Missing Keywords"],
+          datasets: [
+            {
+              data: [topMatchedCount, topMissingCount || 0],
+              backgroundColor: ["rgba(26, 122, 103, 0.88)", "rgba(219, 109, 47, 0.85)"],
+              borderWidth: 0,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+            },
+            title: {
+              display: true,
+              text: `Top resume: ${topResult.name}`,
+            },
+          },
+        },
+      });
+    }
+
+    if (gapCanvas) {
+      chartInstances[canvasIds.gap] = new window.Chart(gapCanvas, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Missing Keyword Count",
+              data: missingCounts,
+              borderColor: "rgba(159, 67, 21, 0.95)",
+              backgroundColor: "rgba(219, 109, 47, 0.18)",
+              fill: true,
+              tension: 0.32,
+              pointRadius: 4,
+              pointBackgroundColor: "rgba(159, 67, 21, 0.95)",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false,
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0,
+              },
+            },
+          },
+        },
+      });
+    }
+  }
+
+  if (embeddedResults) {
+    const serverResults = JSON.parse(embeddedResults.textContent || "[]");
+    buildRankingCharts(serverResults, {
+      score: "results-score-chart",
+      coverage: "results-coverage-chart",
+      gap: "results-gap-chart",
+    });
+  }
+
   if (!fileInput) {
     return;
   }
@@ -73,7 +233,16 @@ document.addEventListener("DOMContentLoaded", () => {
         )
         .join("");
 
+      buildRankingCharts(payload.results, {
+        score: "api-score-chart",
+        coverage: "api-coverage-chart",
+        gap: "api-gap-chart",
+      });
+
       downloadLink.href = payload.download_url;
+      if (apiChartsSection) {
+        apiChartsSection.hidden = false;
+      }
       apiResultsSection.hidden = false;
       apiResultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
