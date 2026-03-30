@@ -3,7 +3,7 @@ import uuid
 from pathlib import Path
 
 import pandas as pd
-from flask import Flask, flash, jsonify, redirect, render_template, request, send_file, session, url_for
+from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 from dotenv import load_dotenv
 from werkzeug.utils import secure_filename
 
@@ -134,6 +134,18 @@ def generate_tailored_resume(job_description: str, raw_resume: str, mode: str) -
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/<path:filename>")
+def serve_root_verification_file(filename: str):
+    if not filename.startswith("google") or not filename.endswith(".html"):
+        abort(404)
+
+    target_path = BASE_DIR / filename
+    if not target_path.exists():
+        abort(404)
+
+    return send_file(target_path, mimetype="text/html")
 
 
 @app.route("/upload", methods=["POST"])
