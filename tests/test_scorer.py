@@ -39,3 +39,10 @@ def test_build_ranked_results_sorts_by_score_descending():
     assert results[0]["name"] == "resume_a.pdf"
     assert results[0]["rank"] == 1
     assert results[1]["rank"] == 2
+
+
+def test_api_rank_returns_validation_error(client):
+    response = client.post("/api/rank", data={})
+
+    assert response.status_code == 400
+    assert response.get_json()["ok"] is False

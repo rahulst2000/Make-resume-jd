@@ -46,7 +46,13 @@
         {% endif %}
       {% endwith %}
 
-      <form action="{{ url_for('rank') }}" method="POST" enctype="multipart/form-data" class="rank-form">
+      <form
+        action="{{ url_for('rank') }}"
+        method="POST"
+        enctype="multipart/form-data"
+        class="rank-form"
+        data-api-url="{{ url_for('api_rank') }}"
+      >
         <label for="job_description">Job Description</label>
         <textarea
           id="job_description"
@@ -74,6 +80,30 @@
 
         <button type="submit" class="primary-button">Rank Resumes</button>
       </form>
+
+      <section id="api-results" class="results-card api-results" hidden>
+        <div class="results-header">
+          <h2>Live API Results</h2>
+          <p>These results were returned from the free Flask API integration without reloading the page.</p>
+        </div>
+        <div class="action-row api-actions">
+          <a id="download-report-link" class="secondary-button" href="{{ url_for('download') }}">Download CSV</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Resume</th>
+                <th>Score</th>
+                <th>Matched Skills</th>
+                <th>Missing Skills</th>
+              </tr>
+            </thead>
+            <tbody id="api-results-body"></tbody>
+          </table>
+        </div>
+      </section>
     </section>
   </main>
 

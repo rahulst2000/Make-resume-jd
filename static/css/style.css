@@ -116,6 +116,10 @@ body {
   padding: 1.6rem;
 }
 
+.api-results {
+  margin-top: 1.5rem;
+}
+
 .rank-form {
   display: grid;
   gap: 1rem;
@@ -194,6 +198,10 @@ textarea {
 .alerts {
   display: grid;
   gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.api-actions {
   margin-bottom: 1rem;
 }
 

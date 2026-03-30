@@ -3,7 +3,7 @@ import uuid
 from pathlib import Path
 
 import pandas as pd
-from flask import Flask, flash, redirect, render_template, request, send_file, session, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 from werkzeug.utils import secure_filename
 
 from config import Config
@@ -35,24 +35,17 @@ def save_report(results: list[dict]) -> str:
     return report_id
 
 
-@app.route("/")
-def index():
-    return render_template("index.html")
+def wants_json_response() -> bool:
+    accepted = request.accept_mimetypes
+    return request.path.startswith("/api/") or accepted.best == "application/json"
 
 
-@app.route("/upload", methods=["POST"])
-@app.route("/rank", methods=["POST"])
-def rank():
-    job_description = (request.form.get("job_description") or "").strip()
-    files = request.files.getlist("resumes")
-
+def process_uploaded_resumes(job_description: str, files: list) -> tuple[list[dict], int, str | None]:
     if not job_description:
-        flash("Please provide a job description before ranking resumes.", "error")
-        return redirect(url_for("index"))
+        return [], 0, "Please provide a job description before ranking resumes."
 
     if not files or all(not file.filename for file in files):
-        flash("Please upload at least one resume file.", "error")
-        return redirect(url_for("index"))
+        return [], 0, "Please upload at least one resume file."
 
     uploaded_count = 0
     resume_records = []
@@ -63,7 +56,6 @@ def rank():
 
         filename = secure_filename(file.filename)
         if not allowed_file(filename):
-            flash(f"{filename} was skipped because only PDF and DOCX files are supported.", "warning")
             continue
 
         file.stream.seek(0, os.SEEK_END)
@@ -71,7 +63,6 @@ def rank():
         file.stream.seek(0)
 
         if file_size > app.config["MAX_CONTENT_LENGTH"]:
-            flash(f"{filename} was skipped because it exceeds the 5 MB file size limit.", "warning")
             continue
 
         unique_name = f"{uuid.uuid4().hex}_{filename}"
@@ -80,6 +71,9 @@ def rank():
 
         raw_text = extract_text(saved_path)
         clean_text = preprocess(raw_text)
+        if not clean_text:
+            continue
+
         resume_records.append(
             {
                 "name": filename,
@@ -90,20 +84,56 @@ def rank():
         uploaded_count += 1
 
     if not resume_records:
-        flash("No valid resumes were processed. Please upload readable PDF or DOCX files.", "error")
-        return redirect(url_for("index"))
+        return [], 0, "No valid resumes were processed. Please upload readable PDF or DOCX files."
 
     clean_jd = preprocess(job_description)
     resume_texts = [record["clean_text"] for record in resume_records]
     scores = score_resumes(clean_jd, resume_texts)
     results = build_ranked_results(clean_jd, resume_records, scores)
     save_report(results)
+    return results, uploaded_count, None
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/upload", methods=["POST"])
+@app.route("/rank", methods=["POST"])
+def rank():
+    job_description = (request.form.get("job_description") or "").strip()
+    files = request.files.getlist("resumes")
+    results, uploaded_count, error_message = process_uploaded_resumes(job_description, files)
+
+    if error_message:
+        flash(error_message, "error")
+        return redirect(url_for("index"))
 
     return render_template(
         "results.html",
         results=results,
         job_description=job_description,
         uploaded_count=uploaded_count,
+    )
+
+
+@app.route("/api/rank", methods=["POST"])
+def api_rank():
+    job_description = (request.form.get("job_description") or "").strip()
+    files = request.files.getlist("resumes")
+    results, uploaded_count, error_message = process_uploaded_resumes(job_description, files)
+
+    if error_message:
+        return jsonify({"ok": False, "error": error_message}), 400
+
+    return jsonify(
+        {
+            "ok": True,
+            "uploaded_count": uploaded_count,
+            "download_url": url_for("download"),
+            "results": results,
+        }
     )
 
 
