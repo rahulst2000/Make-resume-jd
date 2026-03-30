@@ -210,6 +210,10 @@ body {
   margin-top: 1.5rem;
 }
 
+.tailor-input-row {
+  margin-bottom: 0.25rem;
+}
+
 .workspace-shell {
   margin-top: 2.2rem;
 }

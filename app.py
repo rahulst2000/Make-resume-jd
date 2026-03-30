@@ -110,7 +110,31 @@ def process_uploaded_resumes(job_description: str, files: list) -> tuple[list[di
     return results, uploaded_count, None
 
 
-def generate_tailored_resume(job_description: str, raw_resume: str, mode: str) -> tuple[dict | None, str | None]:
+def extract_uploaded_resume_text(file) -> tuple[str, str | None]:
+    if not file or not file.filename:
+        return "", None
+
+    filename = secure_filename(file.filename)
+    if not allowed_file(filename):
+        return "", "Please upload a PDF or DOCX file for the resume editor."
+
+    file.stream.seek(0, os.SEEK_END)
+    file_size = file.stream.tell()
+    file.stream.seek(0)
+    if file_size > app.config["MAX_CONTENT_LENGTH"]:
+        return "", "The uploaded resume is too large. Please keep it under 5 MB."
+
+    unique_name = f"{uuid.uuid4().hex}_{filename}"
+    saved_path = UPLOAD_DIR / unique_name
+    file.save(saved_path)
+    raw_text = extract_text(saved_path)
+    if not raw_text.strip():
+        return "", "The uploaded resume could not be read. Please use a text-based PDF or DOCX file."
+
+    return raw_text, None
+
+
+def generate_tailored_resume(job_description: str, raw_resume: str, mode: str, resume_filename: str | None = None) -> tuple[dict | None, str | None]:
     selected_mode = mode if mode in {"ai", "manual"} else "ai"
 
     if not job_description.strip():
@@ -125,6 +149,7 @@ def generate_tailored_resume(job_description: str, raw_resume: str, mode: str) -
         return None, "The resume text could not be processed. Please paste a clearer text version."
 
     tailored = tailor_resume(job_description, raw_resume, clean_jd, clean_resume, selected_mode)
+    tailored["source_resume_name"] = resume_filename or "pasted_resume.txt"
     db_path = get_database_path()
     init_db(db_path)
     save_tailor_session(db_path, selected_mode, job_description, raw_resume, tailored)
@@ -190,9 +215,18 @@ def api_rank():
 def api_tailor():
     job_description = (request.form.get("job_description") or "").strip()
     resume_text = (request.form.get("resume_text") or "").strip()
+    resume_file = request.files.get("resume_file")
     mode = (request.form.get("mode") or "ai").strip().lower()
 
-    tailored_payload, error_message = generate_tailored_resume(job_description, resume_text, mode)
+    resume_filename = None
+    if resume_file and resume_file.filename:
+        extracted_text, upload_error = extract_uploaded_resume_text(resume_file)
+        if upload_error:
+            return jsonify({"ok": False, "error": upload_error}), 400
+        resume_text = extracted_text
+        resume_filename = secure_filename(resume_file.filename)
+
+    tailored_payload, error_message = generate_tailored_resume(job_description, resume_text, mode, resume_filename=resume_filename)
     if error_message:
         return jsonify({"ok": False, "error": error_message}), 400
 

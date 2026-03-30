@@ -189,10 +189,10 @@
     <section class="form-card tailor-card">
       <div class="results-header">
         <h2>Resume Editor</h2>
-        <p>Paste a resume and the JD to generate an edited version. Use AI mode for an instant rewrite draft or manual mode for a guided editing template.</p>
+        <p>Upload a resume file or paste resume text with the JD to generate an edited version. Use AI mode for an instant rewrite draft or manual mode for a guided editing template.</p>
       </div>
 
-      <form class="tailor-form" data-api-url="{{ url_for('api_tailor') }}">
+      <form class="tailor-form" data-api-url="{{ url_for('api_tailor') }}" enctype="multipart/form-data">
         <label for="tailor_job_description">Job Description for Editing</label>
         <textarea
           id="tailor_job_description"
@@ -202,13 +202,28 @@
           placeholder="Paste the target job description here."
         ></textarea>
 
+        <div class="field-row tailor-input-row">
+          <div class="form-subpanel">
+            <label for="resume_file">Upload Resume File</label>
+            <input id="resume_file" type="file" name="resume_file" accept=".pdf,.docx">
+            <p class="field-hint">Optional. Upload a PDF or DOCX resume and the editor will extract the text for you.</p>
+          </div>
+          <div class="tips-card">
+            <h2>Editor Tip</h2>
+            <ul>
+              <li>Upload a text-based PDF or DOCX for the cleanest result.</li>
+              <li>If you prefer, keep using pasted resume text instead.</li>
+              <li>After generation, download the edited draft as a text file.</li>
+            </ul>
+          </div>
+        </div>
+
         <label for="resume_text">Resume Text</label>
         <textarea
           id="resume_text"
           name="resume_text"
           rows="12"
-          required
-          placeholder="Paste your current resume text here so the app can reorder skills, highlight stronger bullets, and generate an edited draft."
+          placeholder="Paste your current resume text here, or upload a resume file above so the app can extract it for you."
         ></textarea>
 
         <div class="mode-switches">
@@ -254,6 +269,9 @@
 
         <label for="tailored_resume_output">Edited Resume Draft</label>
         <textarea id="tailored_resume_output" class="tailored-output" rows="18"></textarea>
+        <div class="action-row">
+          <button type="button" class="secondary-button" id="download-tailored-resume">Download Edited Resume</button>
+        </div>
       </section>
     </section>
     </section>

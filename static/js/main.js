@@ -15,9 +15,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const highlightList = document.getElementById("highlight-list");
   const editingNotes = document.getElementById("editing-notes");
   const tailoredResumeOutput = document.getElementById("tailored_resume_output");
+  const downloadTailoredResumeButton = document.getElementById("download-tailored-resume");
   const apiChartsSection = document.getElementById("api-charts");
   const embeddedResults = document.getElementById("ranked-results-data");
   const chartInstances = {};
+  let latestTailoredResume = { text: "", filename: "edited_resume.txt" };
 
   function splitKeywords(value) {
     return (value || "")
@@ -257,6 +259,34 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
+  function buildTailoredFilename(result, mode) {
+    const sourceName = (result.source_resume_name || "resume").replace(/\.[^.]+$/, "");
+    const safeBase = sourceName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "resume";
+    return `${safeBase}_${mode}_edited.txt`;
+  }
+
+  if (downloadTailoredResumeButton) {
+    downloadTailoredResumeButton.addEventListener("click", () => {
+      if (!latestTailoredResume.text.trim()) {
+        window.alert("Generate an edited resume first.");
+        return;
+      }
+
+      const blob = new Blob([latestTailoredResume.text], { type: "text/plain;charset=utf-8" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = latestTailoredResume.filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    });
+  }
+
   tailorForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -305,6 +335,10 @@ document.addEventListener("DOMContentLoaded", () => {
         .map((item) => `<li>${item}</li>`)
         .join("");
       tailoredResumeOutput.value = result.tailored_resume;
+      latestTailoredResume = {
+        text: result.tailored_resume,
+        filename: buildTailoredFilename(result, mode),
+      };
       tailorResultsSection.hidden = false;
       tailorResultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {

@@ -1,6 +1,8 @@
 import sqlite3
 from pathlib import Path
+from io import BytesIO
 
+from docx import Document
 from modules.ranker import build_ranked_results
 from modules.scorer import get_keywords, score_resumes
 from modules.tailor import tailor_resume
@@ -110,3 +112,28 @@ def test_api_tailor_persists_session_in_database(client):
         saved_rows = connection.execute("SELECT COUNT(*) FROM tailor_sessions").fetchone()[0]
 
     assert saved_rows == 1
+
+
+def test_api_tailor_accepts_uploaded_resume_file(client):
+    buffer = BytesIO()
+    document = Document()
+    document.add_paragraph("Built Flask APIs and SQL dashboards for analytics teams.")
+    document.save(buffer)
+    buffer.seek(0)
+
+    response = client.post(
+        "/api/tailor",
+        data={
+            "job_description": "Python Flask SQL analytics communication",
+            "resume_file": (buffer, "resume_upload.docx"),
+            "mode": "manual",
+        },
+        content_type="multipart/form-data",
+    )
+
+    payload = response.get_json()
+
+    assert response.status_code == 200
+    assert payload["ok"] is True
+    assert payload["result"]["source_resume_name"] == "resume_upload.docx"
+    assert payload["result"]["tailored_resume"]
